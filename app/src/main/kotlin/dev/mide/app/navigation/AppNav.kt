@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -39,8 +40,12 @@ import androidx.navigation.compose.rememberNavController
 import dev.mide.app.ai.AgentScreen
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.mide.app.data.auth.GitHubAuthManager
 import dev.mide.app.data.settings.AppPreferences
 import dev.mide.app.data.settings.EditorPrefs
+import kotlinx.coroutines.launch
+import net.openid.appauth.AuthorizationException
+import net.openid.appauth.AuthorizationResponse
 import javax.inject.Inject
 import dev.mide.app.theme.MIdeTheme
 import dev.mide.app.ui.AppState
@@ -65,6 +70,7 @@ private data class Dest(val route: String, val label: String, val icon: @Composa
 class AppNavVm @Inject constructor(
     val prefs: AppPreferences,
     val appState: AppState,
+    val auth: GitHubAuthManager,
 ) : ViewModel()
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,6 +78,24 @@ class AppNavVm @Inject constructor(
 fun AppNav(authRedirects: SharedFlow<Intent>) {
     val shellVm: AppNavVm = hiltViewModel()
     val editorPrefs by shellVm.prefs.editorPrefs.collectAsStateWithLifecycle(EditorPrefs())
+
+    val context = LocalContext.current
+    LaunchedEffect(authRedirects) {
+        authRedirects.collect { intent ->
+            val response = AuthorizationResponse.fromIntent(intent)
+            val exception = AuthorizationException.fromIntent(intent)
+            if (response != null) {
+                runCatching { shellVm.auth.handleAuthorizationResponse(response) }
+                    .onFailure { android.widget.Toast.makeText(context, it.message, android.widget.Toast.LENGTH_LONG).show() }
+            } else if (exception != null) {
+                android.widget.Toast.makeText(
+                    context,
+                    shellVm.auth.handleAuthorizationError(exception),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
     MIdeTheme(mode = editorPrefs.themeMode) {
         val nav = rememberNavController()
         val appState = shellVm.appState
@@ -112,7 +136,7 @@ fun AppNav(authRedirects: SharedFlow<Intent>) {
                     )
                 }
                 Box(Modifier.weight(1f)) {
-                    NavGraph(nav, authRedirects, appState)
+                    NavGraph(nav, appState)
                 }
             }
         } else {
@@ -144,7 +168,7 @@ fun AppNav(authRedirects: SharedFlow<Intent>) {
                 },
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
-                    NavGraph(nav, authRedirects, appState)
+                    NavGraph(nav, appState)
                 }
             }
         }
@@ -152,7 +176,7 @@ fun AppNav(authRedirects: SharedFlow<Intent>) {
         if (terminalOpen) {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(onDismissRequest = { appState.closeTerminal() }, sheetState = sheetState) {
-                TerminalScreen(onClose = { appState.closeTerminal() })
+                TerminalScreen(onClose = { appState.closeTerminal() }, appState = appState)
             }
         }
     }
@@ -170,7 +194,6 @@ private fun titleFor(route: String): String = when (route) {
 @Composable
 private fun NavGraph(
     nav: NavHostController,
-    authRedirects: SharedFlow<Intent>,
     appState: AppState,
 ) {
     NavHost(navController = nav, startDestination = Routes.PROJECTS) {
@@ -178,7 +201,6 @@ private fun NavGraph(
             ProjectsScreen(
                 onProjectOpened = { nav.navigate(Routes.CODE) { launchSingleTop = true } },
                 onManageAccounts = { nav.navigate(Routes.GIT) { launchSingleTop = true } },
-                authRedirects = authRedirects,
             )
         }
         composable(Routes.CODE) {
@@ -188,15 +210,17 @@ private fun NavGraph(
             )
         }
         composable(Routes.AGENT) {
-            AgentScreen(appState = appState, onOpenCode = {
-                nav.navigate(Routes.CODE) { launchSingleTop = true }
-            })
+            AgentScreen(
+                appState = appState,
+                onOpenCode = { nav.navigate(Routes.CODE) { launchSingleTop = true } },
+                onOpenSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+            )
         }
         composable(Routes.GIT) {
-            GitScreen(authRedirects = authRedirects)
+            GitScreen()
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(authRedirects = authRedirects)
+            SettingsScreen()
         }
     }
 }

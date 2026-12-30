@@ -20,6 +20,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"${project.findProperty("MIDE_GITHUB_CLIENT_ID") ?: ""}\"")
         buildConfigField("String", "GITHUB_OAUTH_REDIRECT", "\"mide://oauth/github\"")
+
+        // Scheme of the OAuth Custom Tab redirect URI ("mide://oauth/github"); must equal the
+        // appAuthRedirectScheme manifest placeholder used by the intent filter below.
+        val oauthRedirect = (project.findProperty("MIDE_GITHUB_OAUTH_REDIRECT") as String? ?: "mide://oauth/github")
+        manifestPlaceholders["appAuthRedirectScheme"] = oauthRedirect.substring(0, oauthRedirect.indexOf(':'))
     }
 
     buildTypes {

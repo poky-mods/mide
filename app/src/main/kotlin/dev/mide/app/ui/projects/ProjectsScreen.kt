@@ -56,7 +56,6 @@ import java.text.DateFormat
 fun ProjectsScreen(
     onProjectOpened: () -> Unit,
     onManageAccounts: () -> Unit,
-    authRedirects: SharedFlow<Intent>,
     vm: ProjectsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -66,10 +65,6 @@ fun ProjectsScreen(
     var pendingCloneRepo by remember { mutableStateOf<GitHubRepo?>(null) }
     var showCloneSheet by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<ProjectEntity?>(null) }
-
-    LaunchedEffect(authRedirects) {
-        authRedirects.collect { vm.handleAuthRedirect(it) }
-    }
 
     val treePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         val purpose = pendingPick

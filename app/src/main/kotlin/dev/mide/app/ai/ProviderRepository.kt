@@ -62,6 +62,9 @@ class ProviderRepository @Inject constructor(
     suspend fun resolve(config: ProviderConfig): AIProvider =
         AIProvider(config, tokens.get(SecureTokenStore.providerKey(config.id)).orEmpty())
 
+    fun hasKey(config: ProviderConfig): Boolean =
+        !config.hasKeySlot || tokens.has(SecureTokenStore.providerKey(config.id))
+
     fun adapterFor(config: ProviderConfig): ProviderAdapter =
         if (config.protocol == Protocol.ANTHROPIC_MESSAGES) anthropic else openAI
 
