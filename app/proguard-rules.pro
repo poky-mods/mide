@@ -1,0 +1,5 @@
+-keepattributes *Annotation*, InnerClasses
+-dontwarn org.eclipse.jgit.**
+-dontwarn net.openid.appauth.**
+-keep class dev.mide.app.ai.** { *; }
+-keep class dev.mide.app.data.** { *; }

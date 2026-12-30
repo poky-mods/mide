@@ -1,0 +1,40 @@
+name: Build debug APK
+
+# Builds the MIde Android app's debug build variant (assembleDebug) and uploads
+# the resulting APK as a workflow artifact.
+#
+# The runner already provides a JDK and the Android SDK tools, so no setup-java
+# or SDK download steps are needed here: we only install Gradle through
+# gradle/actions/setup-gradle and run the project's Gradle wrapper/gradle build
+# against the preinstalled tools.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-debug:
+    name: Assemble debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Assemble debug APK
+        # Produces app/build/outputs/apk/debug/app-debug.apk using the JDK and
+        # Android SDK tools shipped with the runner.
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mide-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
