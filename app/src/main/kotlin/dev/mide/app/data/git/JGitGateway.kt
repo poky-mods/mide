@@ -16,7 +16,7 @@ import org.eclipse.jgit.lib.ObjectReader
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.revwalk.RevWalk
-import org.eclipse.jgit.transport.BranchTrackingStatus
+import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
 import org.eclipse.jgit.treewalk.CanonicalTreeParser
 import java.io.ByteArrayOutputStream
@@ -60,7 +60,7 @@ class JGitGateway @Inject constructor(
             override fun update(completed: Int) {}
             override fun endTask() {}
             override fun isCancelled() = false
-            override fun showDuration(ms: Int) {}
+            override fun showDuration(show: Boolean) {}
         }
         Git.cloneRepository()
             .setURI(url)
@@ -149,7 +149,7 @@ class JGitGateway @Inject constructor(
                 } catch (_: GitAPIException) {
                     emptyList()
                 }
-                val result = entries.mapNotNull { entry -> formatEntry(git.repository, entry) }
+                val result = entries.mapNotNull { entry -> formatEntry(git.repository, entry) }.toMutableList()
                 if (!staged) {
                     val status = git.status().call()
                     val listed = result.map { it.path }.toSet()
@@ -242,7 +242,7 @@ class JGitGateway @Inject constructor(
         runCatching {
             open(project).use { git ->
                 val results = git.push().setCredentialsProvider(credentials()).call()
-                val rejected = results.flatMap { it.rejections }
+                val rejected = results.flatMap { it.getRejections() }
                 if (rejected.isNotEmpty()) {
                     GitOperationResult(false, "Push rejected: ${rejected.joinToString { it.message }}")
                 } else {
@@ -295,6 +295,7 @@ class JGitGateway @Inject constructor(
                     git.checkout().addPath(path).call()
                     git.clean().setCleanDirectories(true).addPath(path).call()
                 }
+                Unit
                 GitOperationResult(true, "Discarded $path")
             }.getOrElse { GitOperationResult(false, it.message ?: "Discard failed") }
         }

@@ -5,7 +5,10 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
+import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readUtf8
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.currentCoroutineContext
@@ -51,17 +54,32 @@ class SseClient @Inject constructor() {
             headers.forEach { (k, v) -> header(k, v) }
             contentType(ContentType.Application.Json)
             setBody(body)
-        }.use { response ->
+        }.let { response ->
             if (response.status.value !in 200..299) {
                 val errorBody = runCatching { response.bodyAsText() }.getOrDefault("")
                 throw ProviderHttpException(response.status.value, errorBody)
             }
-            val reader = response.body.asStream().bufferedReader(Charsets.UTF_8)
+            val reader = response.bodyAsChannel()
             var eventName: String? = null
             val dataLines = StringBuilder()
+            val lineBuf = StringBuilder()
+            suspend fun nextLine(): String? {
+                lineBuf.clear()
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val chunk = reader.readRemaining().readUtf8()
+                    if (chunk.isEmpty()) return if (lineBuf.isEmpty()) null else lineBuf.toString()
+                    for (ch in chunk) {
+                        if (ch == '\n') {
+                            if (lineBuf.isNotEmpty() && lineBuf.last() == '\r') lineBuf.deleteCharAt(lineBuf.length - 1)
+                            return lineBuf.toString()
+                        }
+                        lineBuf.append(ch)
+                    }
+                }
+            }
             while (true) {
-                currentCoroutineContext().ensureActive()
-                val line = reader.readLine() ?: break
+                val line = nextLine() ?: break
                 when {
                     line.isEmpty() -> {
                         if (dataLines.isNotEmpty()) {

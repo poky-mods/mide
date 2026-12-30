@@ -114,7 +114,7 @@ class GitHubAuthManager @Inject constructor(
             redirectUri,
         )
             .setScope("repo read:user")
-            .setCodeVerifier(verifier, challenge, CodeVerifierUtil.CODE_CHALLENGE_METHOD_S256)
+            .setCodeVerifier(verifier, challenge, "S256")
             .build()
         pendingVerifiers[request.state] = verifier
         val service = AuthorizationService(context)
@@ -155,7 +155,7 @@ class GitHubAuthManager @Inject constructor(
         val body = Parameters.build {
             append("client_id", BuildConfig.GITHUB_CLIENT_ID)
             append("scope", "repo read:user")
-        }.formUrlEncode()
+        }.toString()
         val text = http.post("https://github.com/login/device/code") {
             accept(ContentType.Application.Json)
             contentType(ContentType.Application.FormUrlEncoded)
@@ -180,7 +180,7 @@ class GitHubAuthManager @Inject constructor(
                 append("client_id", BuildConfig.GITHUB_CLIENT_ID)
                 append("device_code", device.deviceCode)
                 append("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
-            }.formUrlEncode()
+            }.toString()
             val text = http.post("https://github.com/login/oauth/access_token") {
                 accept(ContentType.Application.Json)
                 contentType(ContentType.Application.FormUrlEncoded)

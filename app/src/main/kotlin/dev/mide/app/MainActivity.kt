@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     @Inject lateinit var prefs: AppPreferences
 
     private val authRedirects = MutableSharedFlow<Intent>(extraBufferCapacity = 4)
@@ -36,7 +37,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (locked) return
         lifecycleScope.launch {
-            if (!prefs.biometricLock.first()) return@launch
+            if (!prefs.securityPrefs.first().biometricLock) return@launch
             val manager = BiometricManager.from(this@MainActivity)
             if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
                 != BiometricManager.BIOMETRIC_SUCCESS

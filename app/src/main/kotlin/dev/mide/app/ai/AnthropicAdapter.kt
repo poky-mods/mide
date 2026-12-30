@@ -35,10 +35,10 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
         tools: List<ToolDefinition>,
         onEvent: suspend (StreamEvent) -> Unit,
     ) {
-        val headers = sse.buildHeaders(provider, mapOf(
+        val headers = sse.buildHeaders(provider) + mapOf(
             "x-api-key" to provider.apiKey,
             "anthropic-version" to "2023-06-01",
-        ))
+        )
         val body = buildBody(model, messages, tools)
         val toolAccums = mutableMapOf<Int, MutableToolAccum>()
 
@@ -148,7 +148,7 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
                                     put("name", c.name)
                                     put("input", runCatching {
                                         json.parseToJsonElement(c.argumentsJson)
-                                    }.getOrDefault(buildJsonObject {}))
+                                    }.getOrDefault(JsonObject(emptyMap())))
                                 })
                             }
                         })
@@ -171,10 +171,10 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
 
     override suspend fun testConnection(provider: AIProvider): Result<String> = runCatching {
         val url = provider.config.baseUrl.trim().trimEnd('/') + "/v1/models"
-        val response = sse.postJson(url, sse.buildHeaders(provider, mapOf(
+        val response = sse.postJson(url, sse.buildHeaders(provider) + mapOf(
             "x-api-key" to provider.apiKey,
             "anthropic-version" to "2023-06-01",
-        )), "{}")
+        ), "{}")
         val parsed = runCatching { json.parseToJsonElement(response).jsonObject["data"]?.jsonArray }
             .getOrNull()
         val models = parsed?.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.contentOrNull } ?: emptyList()
