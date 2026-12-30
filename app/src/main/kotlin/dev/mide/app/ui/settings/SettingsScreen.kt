@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.SharedFlow
 
 @Composable
 fun SettingsScreen(
-    authRedirects: SharedFlow<Intent>,
     vm: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -52,7 +51,6 @@ fun SettingsScreen(
     var allowlistText by remember { mutableStateOf(security.commandAllowlist.joinToString(", ")) }
     var keyStatus by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
 
-    LaunchedEffect(authRedirects) { authRedirects.collect { /* handled by GitScreen / ProjectsScreen */ } }
     LaunchedEffect(providers) {
         keyStatus = providers.associate { it.id to vm.hasKey(it) }
     }
