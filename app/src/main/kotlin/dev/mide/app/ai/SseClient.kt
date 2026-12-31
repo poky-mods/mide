@@ -7,7 +7,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
-import io.ktor.utils.io.readLine
+import io.ktor.utils.io.readUTF8Line
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.currentCoroutineContext
@@ -63,7 +63,7 @@ class SseClient @Inject constructor() {
             val dataLines = StringBuilder()
             while (true) {
                 currentCoroutineContext().ensureActive()
-                val line = channel.readLine() ?: break
+                val line = channel.readUTF8Line() ?: break
                 when {
                     line.isEmpty() -> {
                         if (dataLines.isNotEmpty()) {

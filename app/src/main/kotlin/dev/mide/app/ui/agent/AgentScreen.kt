@@ -2,6 +2,7 @@ package dev.mide.app.ui.agent
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -285,7 +286,8 @@ private fun MarkdownLite(text: String) {
                         block.trimEnd(),
                         modifier = Modifier.fillMaxWidth()
                             .heightIn(max = 320.dp)
-                            .horizontalScrollSafe()
+                            .verticalScroll(rememberScrollState())
+                            .horizontalScroll(rememberScrollState())
                             .padding(8.dp),
                         fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.labelSmall,
@@ -298,6 +300,3 @@ private fun MarkdownLite(text: String) {
     }
 }
 
-@Composable
-private fun Modifier.horizontalScrollSafe() =
-    androidx.compose.foundation.horizontalScroll(androidx.compose.foundation.rememberScrollState())

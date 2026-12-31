@@ -242,9 +242,16 @@ class JGitGateway @Inject constructor(
         runCatching {
             open(project).use { git ->
                 val results = git.push().setCredentialsProvider(credentials()).call()
-                val rejected = results.flatMap { it.getRejections() }
+                val rejected = results.flatMap { it.remoteUpdates }.filter {
+                    it.status.name.startsWith("REJECTED")
+                }
                 if (rejected.isNotEmpty()) {
-                    GitOperationResult(false, "Push rejected: ${rejected.joinToString { it.message }}")
+                    GitOperationResult(
+                        false,
+                        "Push rejected: " + rejected.joinToString { update ->
+                            update.message ?: update.status.name
+                        }
+                    )
                 } else {
                     GitOperationResult(true, "Pushed to remote")
                 }
