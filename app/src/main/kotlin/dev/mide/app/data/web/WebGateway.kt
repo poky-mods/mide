@@ -11,6 +11,7 @@ import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -128,8 +129,10 @@ class WebGateway @Inject constructor() {
             if (status in 300..399) {
                 val location = response.headers[HttpHeaders.Location]
                     ?: throw IllegalStateException("Redirect without Location header ($status)")
-                current = URI(current).resolve(location)?.toString()
+                val resolved = URI(current).resolve(location)?.toString()
                     ?: throw IllegalArgumentException("Invalid redirect: $location")
+                require(resolved != current) { "Redirect loop at $current" }
+                current = resolved
                 continue
             }
             if (status !in 200..299) {
@@ -152,7 +155,6 @@ class WebGateway @Inject constructor() {
                     break
                 }
             }
-            if (truncated) channel.cancel()
             return RawResponse(current, out.toByteArray(), type.ifBlank { "application/octet-stream" }, truncated)
         }
         throw IllegalStateException("Too many redirects")

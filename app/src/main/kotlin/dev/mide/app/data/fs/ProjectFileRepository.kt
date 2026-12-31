@@ -63,6 +63,7 @@ class ProjectFileRepository @Inject constructor(
 ) {
     companion object {
         val IGNORED_DIRS = setOf(".git", ".mide", "node_modules", "build", ".gradle", "dist", "__pycache__")
+        private const val MAX_MEDIA_BYTES = 15 * 1024 * 1024
     }
 
     val projects: Flow<List<ProjectEntity>> = dao.projects()
@@ -358,9 +359,5 @@ class ProjectFileRepository @Inject constructor(
         val rel = ".mide/$name"
         writeText(project, rel, content)
         return rel
-    }
-
-    companion object {
-        private const val MAX_MEDIA_BYTES = 15 * 1024 * 1024
     }
 }

@@ -110,13 +110,16 @@ class ToolExecutor @Inject constructor(
                     DiffPreview.unified(files.readText(project, plan.path), plan.next, plan.path)
                 }
                 "apply_patch" -> {
+                    val oldByPath = mutableMapOf<String, String>()
                     val changes = PatchTools.parseAndApply(str(obj, "patch")) { rel ->
-                        runCatching { files.readText(project, safePath(rel)) }.getOrNull()
+                        val normalized = safePath(rel)
+                        val old = runCatching { files.readText(project, normalized) }.getOrNull()
+                        if (old != null) oldByPath[normalized] = old
+                        old
                     }
                     buildString {
                         for ((rel, next) in changes) {
-                            val old = runCatching { files.readText(project, rel) }.getOrDefault("")
-                            append(DiffPreview.unified(old, next.orEmpty(), rel))
+                            append(DiffPreview.unified(oldByPath[rel].orEmpty(), next.orEmpty(), rel))
                             append('\n')
                         }
                     }
@@ -183,7 +186,8 @@ class ToolExecutor @Inject constructor(
             "apply_patch" -> {
                 val patch = str(obj, "patch")
                 val changes = PatchTools.parseAndApply(patch) { rel ->
-                    runCatching { files.readText(project, safePath(rel)) }.getOrNull()
+                    val normalized = safePath(rel)
+                    runCatching { files.readText(project, normalized) }.getOrNull()
                 }
                 for ((rel, next) in changes) {
                     if (next == null) files.delete(project, rel)
