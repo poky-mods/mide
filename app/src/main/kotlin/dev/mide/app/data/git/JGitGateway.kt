@@ -293,7 +293,7 @@ class JGitGateway @Inject constructor(
             runCatching {
                 open(project).use { git ->
                     git.checkout().addPath(path).call()
-                    git.clean().setCleanDirectories(true).addPath(path).call()
+                    git.clean().setCleanDirectories(true).setPaths(setOf(path)).call()
                 }
                 Unit
                 GitOperationResult(true, "Discarded $path")

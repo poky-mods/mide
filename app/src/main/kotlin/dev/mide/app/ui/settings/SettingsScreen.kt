@@ -106,7 +106,7 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(10.dp))
         SectionCard("Termux binding") {
-            val s = vm.termux.status(vm.activeProject.value)
+            val s = vm.termux.status(null)
             Text(if (s.ready) "Connected · Termux ${s.version ?: ""}" else "Not ready",
                 color = if (s.ready) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium)

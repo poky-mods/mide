@@ -1,8 +1,10 @@
+// Plugin versions are centralized in gradle/libs.versions.toml; the aliases below apply
+// the catalog definitions with apply false so they stay pluginManagement scope.
 plugins {
-    id("com.android.application") version "8.10.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.1.20" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.1.20" apply false
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.1.20" apply false
-    id("com.google.dagger.hilt.android") version "2.56.2" apply false
-    id("com.google.devtools.ksp") version "2.1.20-1.0.31" apply false
+    alias(libs.plugins.androidApp) apply false
+    alias(libs.plugins.kotlinAndroid) apply false
+    alias(libs.plugins.kotlinCompose) apply false
+    alias(libs.plugins.kotlinSerialization) apply false
+    alias(libs.plugins.hiltAndroid) apply false
+    alias(libs.plugins.ksp) apply false
 }

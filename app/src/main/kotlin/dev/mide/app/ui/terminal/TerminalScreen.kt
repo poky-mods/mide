@@ -51,9 +51,10 @@ fun TerminalScreen(
     val listState = rememberLazyListState()
 
     LaunchedEffect(pendingCommand) {
-        if (!pendingCommand.isNullOrBlank()) {
-            input = pendingCommand
-            vm.run(pendingCommand)
+        val cmd = pendingCommand
+        if (!cmd.isNullOrBlank()) {
+            input = cmd
+            vm.run(cmd)
             appState.closeTerminal()
         }
     }

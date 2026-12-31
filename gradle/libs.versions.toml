@@ -1,0 +1,85 @@
+# MIde Gradle version catalog.
+#
+# Plugin and library versions that were previously hardcoded in root build.gradle.kts and
+# app/build.gradle.kts are defined here once and referenced through libs.plugins.<alias> /
+# libs.<alias> aliases (hyphen-free camelCase aliases).
+[versions]
+agp = "8.10.1"
+kotlin = "2.1.20"
+hilt = "2.56.2"
+ksp = "2.1.20-1.0.31"
+composeBom = "2025.05.00"
+editorBom = "0.24.4"
+androidxCoreKtx = "1.16.0"
+androidxActivityCompose = "1.10.1"
+androidxLifecycleRuntimeCompose = "2.9.0"
+androidxLifecycleViewModelCompose = "2.9.0"
+androidxNavigationCompose = "2.9.0"
+androidxHiltNavigationCompose = "1.2.0"
+androidxRoomRuntime = "2.7.1"
+androidxRoomKtx = "2.7.1"
+androidxRoomCompiler = "2.7.1"
+androidxDatastorePreferences = "1.1.7"
+androidxDocumentfile = "1.0.1"
+androidxWorkRuntimeKtx = "2.10.1"
+androidxBiometric = "1.1.0"
+androidxDesugarJdkLibs = "2.1.5"
+androidxJgit = "6.10.0.202406032230-r"
+androidxAppauth = "0.11.1"
+androidxKtor = "3.1.3"
+androidxKotlinxSerializationJson = "1.8.0"
+androidxKotlinxCoroutinesAndroid = "1.10.2"
+
+[plugins]
+androidApp = { id = "com.android.application", version.ref = "agp" }
+kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+hiltAndroid = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+
+[libraries]
+# Android & Compose
+composeBom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+composeUi = { module = "androidx.compose.ui:ui" }
+composeUiGraphics = { module = "androidx.compose.ui:ui-graphics" }
+composeUiToolingPreview = { module = "androidx.compose.ui:ui-tooling-preview" }
+composeMaterial3 = { module = "androidx.compose.material3:material3" }
+composeMaterialIconsExtended = { module = "androidx.compose.material:material-icons-extended" }
+composeUiTooling = { module = "androidx.compose.ui:ui-tooling" }
+activityCompose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivityCompose" }
+coreKtx = { module = "androidx.core:core-ktx", version.ref = "androidxCoreKtx" }
+lifecycleRuntimeCompose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidxLifecycleRuntimeCompose" }
+lifecycleViewModelCompose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidxLifecycleViewModelCompose" }
+navigationCompose = { module = "androidx.navigation:navigation-compose", version.ref = "androidxNavigationCompose" }
+
+# Native code editor (Sora Editor) + TextMate grammars + LSP bridge
+editorBom = { module = "io.github.rosemoe:editor-bom", version.ref = "editorBom" }
+editor = { module = "io.github.rosemoe:editor" }
+languageTextmate = { module = "io.github.rosemoe:language-textmate" }
+editorLsp = { module = "io.github.rosemoe:editor-lsp" }
+
+# DI & persistence
+hiltAndroid = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hiltAndroidCompiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+hiltNavigationCompose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "androidxHiltNavigationCompose" }
+roomRuntime = { module = "androidx.room:room-runtime", version.ref = "androidxRoomRuntime" }
+roomKtx = { module = "androidx.room:room-ktx", version.ref = "androidxRoomKtx" }
+roomCompiler = { module = "androidx.room:room-compiler", version.ref = "androidxRoomCompiler" }
+datastorePreferences = { module = "androidx.datastore:datastore-preferences", version.ref = "androidxDatastorePreferences" }
+documentfile = { module = "androidx.documentfile:documentfile", version.ref = "androidxDocumentfile" }
+workRuntimeKtx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidxWorkRuntimeKtx" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "androidxBiometric" }
+desugarJdkLibs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "androidxDesugarJdkLibs" }
+
+# Git & GitHub
+jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "androidxJgit" }
+appauth = { module = "net.openid:appauth", version.ref = "androidxAppauth" }
+
+# HTTP / SSE / JSON
+ktorClientCore = { module = "io.ktor:ktor-client-core", version.ref = "androidxKtor" }
+ktorClientOkhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "androidxKtor" }
+ktorClientContentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "androidxKtor" }
+ktorSerializationKotlinxJson = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "androidxKtor" }
+kotlinxSerializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "androidxKotlinxSerializationJson" }
+kotlinxCoroutinesAndroid = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "androidxKotlinxCoroutinesAndroid" }

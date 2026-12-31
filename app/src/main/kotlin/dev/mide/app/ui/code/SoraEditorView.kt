@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.mide.app.data.settings.EditorPrefs
 import io.github.rosemoe.sora.event.ContentChangeEvent
-import io.github.rosemoe.sora.event.subscribeAlways
 import io.github.rosemoe.sora.lang.EmptyLanguage
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage
@@ -22,6 +21,7 @@ import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry
 import io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel
 import io.github.rosemoe.sora.langs.textmate.registry.provider.AssetsFileResolver
 import io.github.rosemoe.sora.widget.CodeEditor
+import io.github.rosemoe.sora.widget.subscribeAlways
 import org.eclipse.tm4e.core.registry.IThemeSource
 
 private object TextMateInitializer {
@@ -94,7 +94,7 @@ fun SoraEditorView(
         update = { view ->
             changeCallback = onTextChange
             findCallback = { view.beginSearchMode() }
-            view.textSize = prefs.fontSize.toFloat()
+            view.setTextSize(prefs.fontSize.toFloat())
             view.isWordwrap = prefs.wordWrap
             view.isLineNumberEnabled = prefs.showLineNumbers
             if (view.text.toString() != text) {

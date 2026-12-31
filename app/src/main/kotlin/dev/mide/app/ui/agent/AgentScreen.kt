@@ -1,6 +1,7 @@
 package dev.mide.app.ui.agent
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -168,7 +170,7 @@ fun AgentScreen(
                     ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, bottom = 6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp)) {
                 FilledTonalButton(onClick = { vm.createCheckpoint() }, modifier = Modifier.height(36.dp)) {
                     Text("Checkpoint")
                 }

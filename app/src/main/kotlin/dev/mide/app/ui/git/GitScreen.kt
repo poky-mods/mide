@@ -98,13 +98,14 @@ fun GitScreen(
             Spacer(Modifier.height(10.dp))
         }
 
-        if (project == null) {
+        val current = project
+        if (current == null) {
             Text("Select a project on the Projects tab to use Git.", style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
 
         val isRepo = vm.branches.isNotEmpty() || vm.status.branch != "HEAD"
-        if (project.realPath == null) {
+        if (current.realPath == null) {
             SectionCard("Git unavailable for this folder") {
                 Text("SAF picked a virtual/removable volume with no direct filesystem path. " +
                     "Open a folder on internal storage to use JGit and Termux.")
@@ -114,7 +115,7 @@ fun GitScreen(
 
         if (!isRepo) {
             SectionCard("Not a Git repository") {
-                Text("${project.name} has no .git directory.", style = MaterialTheme.typography.bodySmall)
+                Text("${current.name} has no .git directory.", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { vm.initRepo() }, modifier = Modifier.fillMaxWidth().height(46.dp)) {
                     Text("Initialize Git repository")

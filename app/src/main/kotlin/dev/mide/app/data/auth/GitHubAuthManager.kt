@@ -16,6 +16,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Parameters
+import io.ktor.http.formUrlEncode
 import io.ktor.http.contentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -116,7 +117,8 @@ class GitHubAuthManager @Inject constructor(
             .setScope("repo read:user")
             .setCodeVerifier(verifier, challenge, "S256")
             .build()
-        pendingVerifiers[request.state] = verifier
+        val state = request.state ?: error("AppAuth did not generate a state")
+        pendingVerifiers[state] = verifier
         val service = AuthorizationService(context)
         return service.getAuthorizationRequestIntent(request).also { service.dispose() }
     }
@@ -155,7 +157,7 @@ class GitHubAuthManager @Inject constructor(
         val body = Parameters.build {
             append("client_id", BuildConfig.GITHUB_CLIENT_ID)
             append("scope", "repo read:user")
-        }.toString()
+        }.formUrlEncode()
         val text = http.post("https://github.com/login/device/code") {
             accept(ContentType.Application.Json)
             contentType(ContentType.Application.FormUrlEncoded)
@@ -180,7 +182,7 @@ class GitHubAuthManager @Inject constructor(
                 append("client_id", BuildConfig.GITHUB_CLIENT_ID)
                 append("device_code", device.deviceCode)
                 append("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
-            }.toString()
+            }.formUrlEncode()
             val text = http.post("https://github.com/login/oauth/access_token") {
                 accept(ContentType.Application.Json)
                 contentType(ContentType.Application.FormUrlEncoded)

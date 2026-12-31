@@ -177,7 +177,7 @@ class AgentViewModel @Inject constructor(
                     },
                     onEvent = { event ->
                         when (event) {
-                            is AgentEvent.TextDelta -> partialText += event.delta
+                            is AgentEvent.TextDelta -> partialText += event.text
                             is AgentEvent.AssistantToolCalls -> viewModelScope.launch {
                                 dao.insertMessage(
                                     ChatMessageEntity(
