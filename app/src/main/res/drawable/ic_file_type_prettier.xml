@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path android:pathData="M2.83 2.77 L18.75 2.77 M2.83 8.06 L12.09 8.06 M22.64 8.06 L23.95 8.06 M8.03 10.71 L9.35 10.71 M13.32 16 L23.87 16 M2.67 18.65 L7.97 18.65 M2.67 26.59 L5.32 26.59"
+        android:fillColor="#00FF0000"
+        android:strokeColor="#FF56B3B4"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:strokeMiterLimit="4" />
+    <path android:pathData="M2.83 5.41 L6.79 5.41 M18.71 10.71 L25.32 10.71 M2.86 16 L4.17 16 M10.79 18.65 L16.09 18.65 M2.88 29.2 L9.5 29.2"
+        android:fillColor="#00FF0000"
+        android:strokeColor="#FFEA5E5E"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:strokeMiterLimit="4" />
+    <path android:pathData="M9.45 5.41 L22.64 5.41 M2.8 10.71 L5.44 10.71 M18.63 13.35 L25.24 13.35 M6.7 16 L10.67 16 M6.7 21.3 L18.62 21.3 M8.06 26.58 L9.38 26.58"
+        android:fillColor="#00FF0000"
+        android:strokeColor="#FFF7B93E"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:strokeMiterLimit="4" />
+    <path android:pathData="M14.7 8.06 L19.99 8.06 M2.79 13.36 L9.41 13.36 M18.67 18.65 L22.63 18.65 M2.82 21.29 L4.13 21.29 M2.82 23.94 L9.42 23.94"
+        android:fillColor="#00FF0000"
+        android:strokeColor="#FFBF85BF"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:strokeMiterLimit="4" />
+    <path android:pathData="M21.34 2.77 L29.28 2.77 M25.3 5.4 L29.27 5.4 M26.62 8.05 L29.27 8.05 M12.07 10.7 L16.04 10.7 M27.96 10.7 L29.28 10.7 M12.08 13.34 L16.05 13.34 M27.97 13.34 L29.29 13.34 M26.65 16 L29.3 16 M25.33 18.65 L29.3 18.65 M21.36 21.29 L24 21.29 M26.65 21.29 L29.3 21.29 M12.1 23.94 L14.75 23.94 M17.4 23.94 L29.32 23.94 M12.12 26.59 L17.42 26.59 M20.07 26.59 L21.39 26.59 M24.03 26.59 L29.33 26.59 M12.13 29.23 L20.08 29.23 M22.72 29.23 L29.34 29.23"
+        android:fillColor="#00FF0000"
+        android:strokeColor="#804D616E"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:strokeMiterLimit="4" />
+</vector>

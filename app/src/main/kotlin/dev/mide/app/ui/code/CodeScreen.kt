@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -124,7 +125,14 @@ fun CodeScreen(
                         color = if (selected) MaterialTheme.colorScheme.surfaceVariant
                         else MaterialTheme.colorScheme.background,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp)) {
+                            Icon(
+                                painter = painterResource(fileIconRes(path)),
+                                contentDescription = null,
+                                tint = Color.Unspecified,
+                                modifier = Modifier.width(18.dp).height(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
                             Text(
                                 path.substringAfterLast('/'),
                                 style = MaterialTheme.typography.bodySmall,

@@ -8,17 +8,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.mide.app.data.git.DiffLineKind
 import dev.mide.app.data.git.FileDiff
+import dev.mide.app.ui.code.fileIconRes
 
 @Composable
 fun DiffViewer(diffs: List<FileDiff>, modifier: Modifier = Modifier) {
@@ -33,7 +38,17 @@ fun DiffViewer(diffs: List<FileDiff>, modifier: Modifier = Modifier) {
                 Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(fileIconRes(diff.path)),
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(diff.path, fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                     Text("+${diff.additions} -${diff.deletions}",

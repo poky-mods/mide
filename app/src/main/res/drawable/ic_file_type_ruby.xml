@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path android:pathData="M23.7 20.47 L7.7 29.96 L28.41 28.56 L30 7.7 Z"
+        android:fillColor="#FFE2242A" />
+    <path android:pathData="M28.44 28.54 L26.66 16.26 L21.81 22.66 Z"
+        android:fillColor="#FF8C1105" />
+    <path android:pathData="M7.8 29.94 L11.05 19.27 L3.88 20.81 Z"
+        android:fillColor="#FFE62923" />
+    <path android:pathData="M21.81 22.7 L18.81 10.96 L10.25 19 Z M29.32 11.13 L21.22 4.51 L18.96 11.81 Z M25.53 2.15 L20.76 4.78 L17.76 2.11 Z M2 24.38 L4 20.74 L2.38 16.4 Z"
+        android:fillColor="#FFE62923" />
+    <path android:pathData="M2.27 16.26 L3.9 20.86 L10.96 19.29 L19.02 11.79 L21.29 4.57 L17.72 2.04 L11.63 4.32 C9.71 6.1 5.98 9.64 5.85 9.7 C5.72 9.77 3.39 14.17 2.27 16.26"
+        android:fillColor="#FFFCB19D" />
+    <path android:pathData="M7.98 7.98 C12.14 3.86 17.5 1.42 19.56 3.5 C21.62 5.58 19.44 10.62 15.28 14.74 C11.12 18.86 5.82 21.44 3.77 19.36 C1.71 17.28 3.82 12.1 7.98 7.98"
+        android:fillColor="#FFE2242A" />
+    <path android:pathData="M7.8 29.93 L11.02 19.23 L21.72 22.68 C17.87 26.31 13.56 29.39 7.79 29.93"
+        android:fillColor="#FFB8211C" />
+    <path android:pathData="M19.04 11.77 L21.79 22.68 C25.03 19.28 27.94 15.61 29.36 11.08 Z"
+        android:fillColor="#FF8E0F06" />
+    <path android:pathData="M29.34 11.14 C30.44 7.81 30.69 3.04 25.5 2.15 L21.23 4.51 Z M2 24.34 C2.15 29.82 6.11 29.91 7.8 29.95 L3.9 20.85 Z"
+        android:fillColor="#FFB8211C" />
+    <path android:pathData="M19.05 11.79 L26.66 16.45 C26.82 16.55 28.83 13.07 29.28 11.11 Z M11.02 19.23 L15.32 27.53 C17.683 26.241 19.84 24.607 21.72 22.68 Z M3.89 20.86 L3.3 28.15 C4.43 29.73 6.02 29.86 7.68 29.74 C6.48 26.74 4.07 20.74 3.88 20.86 Z M21.2 4.53 L29.79 5.73 C29.33 3.79 27.92 2.54 25.53 2.15 Z"
+        android:fillColor="#FFCF251F" />
+</vector>

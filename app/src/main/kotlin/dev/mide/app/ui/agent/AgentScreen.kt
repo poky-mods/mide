@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,7 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dev.mide.app.ai.Protocol
 import dev.mide.app.data.db.ChatMessageEntity
 import dev.mide.app.ui.AppState
+import dev.mide.app.ui.code.fileIconRes
 import dev.mide.app.ui.components.ErrorBanner
 import dev.mide.app.ui.components.MonoText
 
@@ -122,6 +126,14 @@ fun AgentScreen(
                     attachments.forEach { path ->
                         AssistChip(
                             onClick = { appState.toggleAttachment(path) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(fileIconRes(path)),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
                             label = { Text(path.substringAfterLast('/'), maxLines = 1) },
                             modifier = Modifier.padding(end = 6.dp),
                         )
