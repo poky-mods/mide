@@ -46,7 +46,7 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
             val root = runCatching { json.parseToJsonElement(frame.data).jsonObject }.getOrNull() ?: return@streamPost
             when (root["type"]?.jsonPrimitive?.contentOrNull) {
                 "error" -> {
-                    val msg = root["error"]?.jsonObject?.["message"]?.jsonPrimitive?.contentOrNull
+                    val msg = root["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull
                         ?: "Anthropic stream error"
                     throw ProviderHttpException(400, msg)
                 }
@@ -77,7 +77,7 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
                     onEvent(StreamEvent.Done("end_turn"))
                 }
                 "message_delta" -> {
-                    val reason = root["delta"]?.jsonObject?.["stop_reason"]?.jsonPrimitive?.contentOrNull
+                    val reason = root["delta"]?.jsonObject?.get("stop_reason")?.jsonPrimitive?.contentOrNull
                     if (reason == "tool_use") flushTools(toolAccums, onEvent)
                 }
             }
