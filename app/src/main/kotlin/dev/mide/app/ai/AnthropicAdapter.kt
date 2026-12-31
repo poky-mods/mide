@@ -125,7 +125,13 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
                                 add(buildJsonObject {
                                     put("type", "tool_result")
                                     put("tool_use_id", r.toolCallId)
-                                    put("content", r.content.take(24_000))
+                                    if (r.parts.any { it is ContentPart.Image }) {
+                                        put("content", buildJsonArray {
+                                            for (part in r.parts) add(part.toAnthropicJson())
+                                        })
+                                    } else {
+                                        put("content", r.content.take(24_000))
+                                    }
                                     if (r.isError) put("is_error", true)
                                 })
                             })
@@ -138,9 +144,10 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
                             if (m.text.isNotBlank()) {
                                 add(buildJsonObject {
                                     put("type", "text")
-                                    put("text", m.text)
+                                    put("text", m.text.take(24_000))
                                 })
                             }
+                            for (part in m.parts) add(part.toAnthropicJson())
                             for (c in m.toolCalls) {
                                 add(buildJsonObject {
                                     put("type", "tool_use")
@@ -165,6 +172,21 @@ class AnthropicAdapter @Inject constructor(private val sse: SseClient) : Provide
                         put("input_schema", json.parseToJsonElement(t.parametersJson))
                     })
                 }
+            })
+        }
+    }
+
+    private fun ContentPart.toAnthropicJson(): JsonObject = when (this) {
+        is ContentPart.Text -> buildJsonObject {
+            put("type", "text")
+            put("text", text.take(24_000))
+        }
+        is ContentPart.Image -> buildJsonObject {
+            put("type", "image")
+            put("source", buildJsonObject {
+                put("type", "base64")
+                put("media_type", mimeType)
+                put("data", base64)
             })
         }
     }

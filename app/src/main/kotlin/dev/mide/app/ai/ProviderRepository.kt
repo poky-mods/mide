@@ -30,7 +30,12 @@ class ProviderRepository @Inject constructor(
         if (raw == null) {
             PRESETS
         } else {
-            runCatching { json.decodeFromString<List<ProviderConfig>>(raw) }.getOrDefault(PRESETS)
+            val decoded = runCatching { json.decodeFromString<List<ProviderConfig>>(raw) }.getOrDefault(PRESETS)
+            // Migrate configs saved before supportsVision existed, preserving preset defaults.
+            if ("supportsVision" in raw) decoded else decoded.map { config ->
+                PRESETS.firstOrNull { it.id == config.id }
+                    ?.let { config.copy(supportsVision = it.supportsVision) } ?: config
+            }
         }
     }
 
@@ -81,6 +86,7 @@ class ProviderRepository @Inject constructor(
                 models = listOf("gpt-4.1", "gpt-4.1-mini", "gpt-4o-mini", "o4-mini"),
                 defaultModel = "gpt-4.1-mini",
                 isPreset = true,
+                supportsVision = true,
             ),
             ProviderConfig(
                 id = "anthropic",
@@ -92,6 +98,7 @@ class ProviderRepository @Inject constructor(
                 models = listOf("claude-sonnet-4-20250514", "claude-3-5-haiku-latest"),
                 defaultModel = "claude-sonnet-4-20250514",
                 isPreset = true,
+                supportsVision = true,
             ),
             ProviderConfig(
                 id = "openrouter",
@@ -102,6 +109,7 @@ class ProviderRepository @Inject constructor(
                 models = listOf("anthropic/claude-sonnet-4", "openai/gpt-4.1", "deepseek/deepseek-chat"),
                 defaultModel = "anthropic/claude-sonnet-4",
                 isPreset = true,
+                supportsVision = true,
             ),
             ProviderConfig(
                 id = "groq",

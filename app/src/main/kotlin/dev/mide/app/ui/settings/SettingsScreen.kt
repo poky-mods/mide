@@ -49,6 +49,7 @@ fun SettingsScreen(
     var editing by remember { mutableStateOf<ProviderConfig?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var allowlistText by remember { mutableStateOf(security.commandAllowlist.joinToString(", ")) }
+    var searchEndpointText by remember { mutableStateOf(security.webSearchEndpoint) }
     var keyStatus by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
 
     LaunchedEffect(providers) {
@@ -155,6 +156,25 @@ fun SettingsScreen(
             }
             ToggleRow("Approve shell commands", security.requireApprovalForCommands) {
                 vm.updateSecurity { p -> p.copy(requireApprovalForCommands = it) }
+            }
+            ToggleRow("Web access (search / fetch / download)", security.webEnabled) {
+                vm.updateSecurity { p -> p.copy(webEnabled = it) }
+            }
+            if (security.webEnabled) {
+                ToggleRow("Approve downloads", security.requireApprovalForDownloads) {
+                    vm.updateSecurity { p -> p.copy(requireApprovalForDownloads = it) }
+                }
+                TextField(
+                    value = searchEndpointText,
+                    onValueChange = { searchEndpointText = it },
+                    label = { Text("SearXNG base URL (optional, blank = DuckDuckGo)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(6.dp))
+                TextButton(onClick = {
+                    vm.updateSecurity { it.copy(webSearchEndpoint = searchEndpointText.trim().trimEnd('/')) }
+                }) { Text("Save search endpoint") }
             }
             ToggleRow("Biometric app lock", security.biometricLock) {
                 vm.updateSecurity { p -> p.copy(biometricLock = it) }

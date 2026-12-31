@@ -108,6 +108,7 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
         put("model", model)
         put("stream", true)
         put("temperature", 0.2)
+        val toolImages = mutableListOf<ContentPart.Image>()
         put("messages", buildJsonArray {
             for (m in messages) {
                 if (m.role == Role.TOOL) {
@@ -117,6 +118,7 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
                             put("tool_call_id", r.toolCallId)
                             put("content", r.content.take(24_000))
                         })
+                        toolImages.addAll(r.parts.filterIsInstance<ContentPart.Image>())
                     }
                 } else {
                     add(buildJsonObject {
@@ -126,7 +128,7 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
                             Role.ASSISTANT -> "assistant"
                             Role.TOOL -> "tool"
                         })
-                        put("content", m.text)
+                        put("content", chatContent(m))
                         if (m.role == Role.ASSISTANT && m.toolCalls.isNotEmpty()) {
                             put("tool_calls", buildJsonArray {
                                 for (c in m.toolCalls) {
@@ -143,6 +145,20 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
                         }
                     })
                 }
+            }
+            // Standard chat completions only accept images in user messages, so append
+            // tool-returned images after the contiguous tool-result block.
+            if (toolImages.isNotEmpty()) {
+                add(buildJsonObject {
+                    put("role", "user")
+                    put("content", buildJsonArray {
+                        add(buildJsonObject {
+                            put("type", "text")
+                            put("text", "Images returned by tools:")
+                        })
+                        for (img in toolImages) add(chatImageBlock(img))
+                    })
+                })
             }
         })
         if (tools.isNotEmpty()) {
@@ -169,6 +185,7 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
     ): JsonObject = buildJsonObject {
         put("model", model)
         put("stream", true)
+        val toolImages = mutableListOf<ContentPart.Image>()
         put("input", buildJsonArray {
             for (m in messages) {
                 when (m.role) {
@@ -178,6 +195,7 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
                             put("call_id", r.toolCallId)
                             put("output", r.content.take(24_000))
                         })
+                        toolImages.addAll(r.parts.filterIsInstance<ContentPart.Image>())
                     }
                     Role.SYSTEM -> add(buildJsonObject {
                         put("role", "developer")
@@ -197,9 +215,21 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
                     }
                     Role.USER -> add(buildJsonObject {
                         put("role", "user")
-                        put("content", m.text)
+                        put("content", responsesContent(m))
                     })
                 }
+            }
+            if (toolImages.isNotEmpty()) {
+                add(buildJsonObject {
+                    put("role", "user")
+                    put("content", buildJsonArray {
+                        add(buildJsonObject {
+                            put("type", "input_text")
+                            put("text", "Images returned by tools:")
+                        })
+                        for (img in toolImages) add(responsesImageBlock(img))
+                    })
+                })
             }
         })
         if (tools.isNotEmpty()) {
@@ -214,6 +244,50 @@ class OpenAIAdapter @Inject constructor(private val sse: SseClient) : ProviderAd
                 }
             })
         }
+    }
+
+    private fun chatContent(m: ChatMessage): kotlinx.serialization.json.JsonElement {
+        if (m.parts.none { it is ContentPart.Image }) return JsonPrimitive(m.text)
+        return buildJsonArray {
+            if (m.text.isNotBlank()) {
+                add(buildJsonObject { put("type", "text"); put("text", m.text.take(24_000)) })
+            }
+            for (part in m.parts) when (part) {
+                is ContentPart.Text -> add(buildJsonObject {
+                    put("type", "text")
+                    put("text", part.text.take(24_000))
+                })
+                is ContentPart.Image -> add(chatImageBlock(part))
+            }
+        }
+    }
+
+    private fun responsesContent(m: ChatMessage): kotlinx.serialization.json.JsonElement {
+        if (m.parts.none { it is ContentPart.Image }) return JsonPrimitive(m.text)
+        return buildJsonArray {
+            if (m.text.isNotBlank()) {
+                add(buildJsonObject { put("type", "input_text"); put("text", m.text.take(24_000)) })
+            }
+            for (part in m.parts) when (part) {
+                is ContentPart.Text -> add(buildJsonObject {
+                    put("type", "input_text")
+                    put("text", part.text.take(24_000))
+                })
+                is ContentPart.Image -> add(responsesImageBlock(part))
+            }
+        }
+    }
+
+    private fun chatImageBlock(img: ContentPart.Image): JsonObject = buildJsonObject {
+        put("type", "image_url")
+        put("image_url", buildJsonObject {
+            put("url", "data:${img.mimeType};base64,${img.base64}")
+        })
+    }
+
+    private fun responsesImageBlock(img: ContentPart.Image): JsonObject = buildJsonObject {
+        put("type", "input_image")
+        put("image_url", "data:${img.mimeType};base64,${img.base64}")
     }
 
     private suspend fun handleResponsesFrame(

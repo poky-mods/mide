@@ -15,6 +15,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,7 @@ fun ProviderEditorSheet(
     var models by remember { mutableStateOf(initial?.models?.joinToString(", ") ?: "") }
     var defaultModel by remember { mutableStateOf(initial?.defaultModel ?: "") }
     var headersText by remember { mutableStateOf(initial?.extraHeaders?.entries?.joinToString("\n") { "${it.key}=${it.value}" } ?: "") }
+    var supportsVision by remember { mutableStateOf(initial?.supportsVision ?: false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
@@ -104,6 +107,15 @@ fun ProviderEditorSheet(
             TextField(value = headersText, onValueChange = { headersText = it },
                 label = { Text("Extra headers (KEY=VALUE per line)") }, modifier = Modifier.fillMaxWidth(),
                 minLines = 2)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier.fillMaxWidth().height(48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Supports vision / images", style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f))
+                Switch(checked = supportsVision, onCheckedChange = { supportsVision = it })
+            }
 
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,6 +141,7 @@ fun ProviderEditorSheet(
                             models = modelList,
                             defaultModel = defaultModel.trim().ifBlank { modelList.firstOrNull() }.orEmpty(),
                             isPreset = initial?.isPreset ?: false,
+                            supportsVision = supportsVision,
                         )
                         onSave(config, apiKey.trim())
                         onDismiss()

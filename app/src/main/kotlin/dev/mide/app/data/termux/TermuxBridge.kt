@@ -72,13 +72,70 @@ class TermuxBridge @Inject constructor(
         )
     }
 
+    /**
+     * Validates every command in a shell line, not just the first token. Rejects shell
+     * operators, substitutions and redirections so `ls; curl evil` cannot bypass the allowlist.
+     */
     fun isCommandAllowed(command: String, allowlist: Set<String>): Boolean {
-        val executable = command.trim()
-            .split(Regex("\\s+"))
-            .firstOrNull { !it.contains('=') }
-            ?.substringAfterLast('/')
-            ?: return false
-        return executable in allowlist
+        val segments = splitCommands(command) ?: return false
+        if (segments.isEmpty()) return false
+        return segments.all { segment ->
+            val executable = segment.trim()
+                .split(Regex("\\s+"))
+                .firstOrNull { token -> !token.contains('=') }
+                ?.substringAfterLast('/')
+                ?: return@all false
+            executable in allowlist
+        }
+    }
+
+    /** Returns null when dangerous shell syntax is present, otherwise the simple command segments. */
+    private fun splitCommands(command: String): List<String>? {
+        val segments = mutableListOf<String>()
+        val current = StringBuilder()
+        var single = false
+        var double = false
+        var escaped = false
+        var i = 0
+        while (i < command.length) {
+            val c = command[i]
+            if (escaped) {
+                current.append(c)
+                escaped = false
+                i++
+                continue
+            }
+            if (c == '\\' && !single) {
+                escaped = true
+                i++
+                continue
+            }
+            when {
+                single -> {
+                    if (c == '\'') single = false else current.append(c)
+                }
+                double -> {
+                    when (c) {
+                        '"' -> double = false
+                        '$', '`' -> return null // no expansion inside double quotes
+                        else -> current.append(c)
+                    }
+                }
+                c == '\'' -> single = true
+                c == '"' -> double = true
+                c == '\n' || c == '\r' || c == '`' || c == '$' || c == '<' || c == '>' -> return null
+                c == ';' || c == '|' || c == '&' -> {
+                    if (i + 1 < command.length && command[i + 1] == c) i++
+                    segments += current.toString()
+                    current.clear()
+                }
+                else -> current.append(c)
+            }
+            i++
+        }
+        if (single || double || escaped) return null
+        segments += current.toString()
+        return segments.map { it.trim() }.filter { it.isNotEmpty() }
     }
 
     suspend fun probe(project: ProjectEntity): CommandResult =

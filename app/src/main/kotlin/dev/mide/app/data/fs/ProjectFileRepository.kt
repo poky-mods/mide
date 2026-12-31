@@ -1,7 +1,11 @@
 package dev.mide.app.data.fs
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.net.Uri
+import android.util.Base64
 import android.webkit.MimeTypeMap
 import androidx.documentfile.provider.DocumentFile
 import dev.mide.app.data.db.MIdeDao
@@ -23,6 +27,31 @@ data class FileEntry(
 )
 
 class ProjectAccessException(message: String) : Exception(message)
+
+data class LineSlice(
+    val lines: List<String>,
+    val startLine: Int,
+    val endLine: Int,
+    val totalLines: Int,
+)
+
+data class MediaData(
+    val mimeType: String,
+    val base64: String,
+    val width: Int,
+    val height: Int,
+    val encodedBytes: Int,
+    val originalBytes: Long,
+)
+
+data class FileInfo(
+    val name: String,
+    val relPath: String,
+    val isDirectory: Boolean,
+    val size: Long,
+    val mimeType: String,
+    val lineCount: Int?,
+)
 
 @Singleton
 class ProjectFileRepository @Inject constructor(
@@ -188,10 +217,150 @@ class ProjectFileRepository @Inject constructor(
         }
     }
 
+    fun exists(project: ProjectEntity, relPath: String): Boolean =
+        runCatching { findDocument(root(project), relPath)?.exists() == true }.getOrDefault(false)
+
+    fun mimeType(project: ProjectEntity, relPath: String): String {
+        val doc = findDocument(root(project), relPath)
+            ?: throw ProjectAccessException("File not found: $relPath")
+        return doc.type?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+            ?: mimeFor(doc.name.orEmpty())
+    }
+
+    /** Streams only the requested 1-based inclusive line range; never loads the whole file. */
+    suspend fun readLines(
+        project: ProjectEntity,
+        relPath: String,
+        startLine: Int = 1,
+        endLine: Int = Int.MAX_VALUE,
+    ): LineSlice = withContext(Dispatchers.IO) {
+        val doc = findDocument(root(project), relPath)
+            ?: throw ProjectAccessException("File not found: $relPath")
+        val from = startLine.coerceAtLeast(1)
+        val to = endLine.coerceAtLeast(from)
+        val (picked, total) = context.contentResolver.openInputStream(doc.uri)?.use { input ->
+            input.bufferedReader().useLines { seq ->
+                val lines = mutableListOf<String>()
+                var count = 0
+                seq.forEachIndexed { idx, line ->
+                    count = idx + 1
+                    if (count in from..to) lines += line
+                }
+                lines to count
+            }
+        } ?: throw ProjectAccessException("Cannot read: $relPath")
+        LineSlice(picked, from, minOf(to, total).coerceAtLeast(from), total)
+    }
+
+    suspend fun fileInfo(project: ProjectEntity, relPath: String): FileInfo = withContext(Dispatchers.IO) {
+        val doc = findDocument(root(project), relPath)
+            ?: throw ProjectAccessException("File not found: $relPath")
+        val mime = doc.type?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+            ?: mimeFor(doc.name.orEmpty())
+        val lines = if (doc.isDirectory || mime.startsWith("image/") || mime.startsWith("video/") ||
+            mime.startsWith("audio/") || mime == "application/pdf"
+        ) {
+            null
+        } else {
+            runCatching {
+                context.contentResolver.openInputStream(doc.uri)?.use { input ->
+                    input.bufferedReader().useLines { seq -> seq.count() }
+                }
+            }.getOrNull()
+        }
+        FileInfo(doc.name.orEmpty(), relPath, doc.isDirectory, doc.length(), mime, lines)
+    }
+
+    /** Decodes an image, downscales it for mobile context limits, and returns JPEG base64. */
+    suspend fun readMedia(
+        project: ProjectEntity,
+        relPath: String,
+        maxEdge: Int = 1280,
+    ): MediaData = withContext(Dispatchers.IO) {
+        val doc = findDocument(root(project), relPath)
+            ?: throw ProjectAccessException("File not found: $relPath")
+        val mime = doc.type?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+            ?: mimeFor(doc.name.orEmpty())
+        require(mime.startsWith("image/") && mime != "image/svg+xml") {
+            "Not a supported image: $relPath (detected $mime)"
+        }
+        val bytes = context.contentResolver.openInputStream(doc.uri)?.use { readLimited(it, MAX_MEDIA_BYTES) }
+            ?: throw ProjectAccessException("Cannot read: $relPath")
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val srcW = bounds.outWidth
+        val srcH = bounds.outHeight
+        require(srcW > 0 && srcH > 0) { "Cannot decode image: $relPath" }
+        val limit = maxEdge.coerceIn(256, 1536)
+        var sample = 1
+        while (maxOf(srcW, srcH) / sample > limit * 2) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(
+            bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }
+        ) ?: throw ProjectAccessException("Cannot decode image: $relPath")
+        val scale = minOf(1f, limit.toFloat() / maxOf(decoded.width, decoded.height))
+        val targetW = maxOf(1, (decoded.width * scale).toInt())
+        val targetH = maxOf(1, (decoded.height * scale).toInt())
+        val scaled = if (targetW == decoded.width && targetH == decoded.height) {
+            decoded
+        } else {
+            Bitmap.createScaledBitmap(decoded, targetW, targetH, true).also {
+                if (it !== decoded) decoded.recycle()
+            }
+        }
+        // Flatten onto white so transparent PNGs do not turn black as JPEG.
+        val flat = Bitmap.createBitmap(scaled.width, scaled.height, Bitmap.Config.RGB_565)
+        Canvas(flat).drawBitmap(scaled, 0f, 0f, null)
+        if (flat !== scaled) scaled.recycle()
+        val out = java.io.ByteArrayOutputStream()
+        require(flat.compress(Bitmap.CompressFormat.JPEG, 82, out)) { "Cannot encode image: $relPath" }
+        val encoded = out.toByteArray()
+        val outW = flat.width
+        val outH = flat.height
+        flat.recycle()
+        MediaData(
+            mimeType = "image/jpeg",
+            base64 = Base64.encodeToString(encoded, Base64.NO_WRAP),
+            width = outW,
+            height = outH,
+            encodedBytes = encoded.size,
+            originalBytes = doc.length(),
+        )
+    }
+
+    private fun readLimited(input: java.io.InputStream, maxBytes: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            val allowed = minOf(n, maxBytes - total)
+            if (allowed > 0) out.write(buffer, 0, allowed)
+            total += n
+            if (total >= maxBytes) break
+        }
+        return out.toByteArray()
+    }
+
+    suspend fun writeBytes(project: ProjectEntity, relPath: String, bytes: ByteArray) =
+        withContext(Dispatchers.IO) {
+            val (parent, name) = resolveParent(root(project), relPath)
+            val doc = parent.findFile(name)
+                ?: parent.createFile(mimeFor(name), name)
+                ?: throw ProjectAccessException("Cannot create file: $relPath")
+            context.contentResolver.openOutputStream(doc.uri)
+                ?.use { it.write(bytes) }
+                ?: throw ProjectAccessException("Cannot write: $relPath")
+        }
+
     /** Writes large command output into the project's .mide/ directory. */
     suspend fun writeToolOutput(project: ProjectEntity, name: String, content: String): String {
         val rel = ".mide/$name"
         writeText(project, rel, content)
         return rel
+    }
+
+    companion object {
+        private const val MAX_MEDIA_BYTES = 15 * 1024 * 1024
     }
 }
