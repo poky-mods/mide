@@ -70,7 +70,7 @@ class ToolExecutor @Inject constructor(
         val def = ToolRegistry.ALL.firstOrNull { it.name == call.name }
             ?: return ToolOutcome.Done(ToolResult(call.id, "Unknown tool: ${call.name}", isError = true))
         val obj = args(call)
-        val path = runCatching { safePath(str(obj, "path")) }.getOrNull()
+        val path = try { safePath(str(obj, "path")) } catch (_: Exception) { null }
         val needsApproval = def.mutates && when {
             def.isShell -> security.requireApprovalForCommands
             call.name == "download_file" -> security.requireApprovalForDownloads
@@ -84,8 +84,11 @@ class ToolExecutor @Inject constructor(
             "apply_patch" -> "Apply patch to ${str(obj, "patch").lineSequence().count { it.startsWith("*** ") }} file(s)"
             "delete_file" -> "Delete ${path ?: "?"}"
             "create_dir" -> "Create folder ${path ?: "?"}"
-            "rename_file" -> "Rename ${runCatching { safePath(str(obj, "from")) }.getOrDefault("?")} → " +
-                runCatching { safePath(str(obj, "to")) }.getOrDefault("?")
+            "rename_file" -> {
+                val from = try { safePath(str(obj, "from")) } catch (_: Exception) { "?" }
+                val to = try { safePath(str(obj, "to")) } catch (_: Exception) { "?" }
+                "Rename $from → $to"
+            }
             "git_commit" -> "Commit: ${str(obj, "message")}"
             "download_file" -> "Download ${str(obj, "url").take(120)} → ${path ?: "?"}"
             "run_command" -> "Run: ${str(obj, "command")}"
@@ -94,7 +97,7 @@ class ToolExecutor @Inject constructor(
         val diffPreview = runCatching {
             when (call.name) {
                 "write_file" -> {
-                    val old = runCatching { files.readText(project, safePath(str(obj, "path"))) }.getOrDefault("")
+                    val old = if (path != null) try { files.readText(project, path) } catch (_: Exception) { "" } else ""
                     DiffPreview.unified(old, str(obj, "content"), path.orEmpty())
                 }
                 "edit_file" -> {
@@ -112,10 +115,16 @@ class ToolExecutor @Inject constructor(
                 "apply_patch" -> {
                     val oldByPath = mutableMapOf<String, String>()
                     val changes = PatchTools.parseAndApply(str(obj, "patch")) { rel ->
-                        val normalized = safePath(rel)
-                        val old = runCatching { files.readText(project, normalized) }.getOrNull()
-                        if (old != null) oldByPath[normalized] = old
-                        old
+                        val old = oldByPath[rel]
+                        if (old == null) {
+                            try {
+                                val text = files.readText(project, rel)
+                                oldByPath[rel] = text
+                                text
+                            } catch (_: Exception) {
+                                null
+                            }
+                        } else old
                     }
                     buildString {
                         for ((rel, next) in changes) {
@@ -186,8 +195,11 @@ class ToolExecutor @Inject constructor(
             "apply_patch" -> {
                 val patch = str(obj, "patch")
                 val changes = PatchTools.parseAndApply(patch) { rel ->
-                    val normalized = safePath(rel)
-                    runCatching { files.readText(project, normalized) }.getOrNull()
+                    try {
+                        files.readText(project, rel)
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
                 for ((rel, next) in changes) {
                     if (next == null) files.delete(project, rel)
@@ -246,7 +258,7 @@ class ToolExecutor @Inject constructor(
             }
             "git_diff" -> {
                 val staged = boolArg(obj, "staged")
-                val prefix = str(obj, "path").let { runCatching { safePath(it) }.getOrDefault("") }
+                val prefix = try { safePath(str(obj, "path")) } catch (_: Exception) { "" }
                 val diffs = git.diffs(project, staged).filter { prefix.isEmpty() || it.path.startsWith(prefix) }
                 if (diffs.isEmpty()) "(no diff)"
                 else diffs.joinToString("\n") { d ->
@@ -267,11 +279,11 @@ class ToolExecutor @Inject constructor(
             "git_commit" -> {
                 val message = str(obj, "message")
                 require(message.isNotBlank()) { "Commit message is required" }
-                val paths = obj["paths"]?.jsonArray
+                val rawPaths = obj["paths"]?.jsonArray
                     ?.mapNotNull { it.jsonPrimitive.contentOrNull }
                     ?.filter { it.isNotBlank() }
-                    ?.map(::safePath)
                     .orEmpty()
+                val paths = rawPaths.map { safePath(it) }
                 if (paths.isNotEmpty()) {
                     val staged = git.stage(project, paths)
                     if (!staged.success) throw IllegalStateException(staged.message)
@@ -354,7 +366,7 @@ class ToolExecutor @Inject constructor(
 
     private suspend fun readFile(project: ProjectEntity, obj: JsonObject, visionEnabled: Boolean): String {
         val path = safePath(str(obj, "path"))
-        val mime = runCatching { files.mimeType(project, path) }.getOrDefault("text/plain")
+        val mime = try { files.mimeType(project, path) } catch (_: Exception) { "text/plain" }
         if (visionEnabled && mime.startsWith("image/") && mime != "image/svg+xml") {
             val media = files.readMedia(project, path, intArg(obj, "max_edge", 1280))
             return "data:${media.mimeType};base64,${media.base64}"
