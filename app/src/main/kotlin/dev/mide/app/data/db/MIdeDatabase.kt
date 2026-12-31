@@ -30,4 +30,8 @@ object DatabaseModule {
 
     @Provides
     fun provideDao(db: MIdeDatabase): MIdeDao = db.dao()
+
+    @Provides
+    @Singleton
+    fun provideContext(@ApplicationContext context: Context): Context = context
 }
