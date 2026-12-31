@@ -30,6 +30,11 @@ data class SecurityPrefs(
     val requireApprovalForEdits: Boolean = true,
     val requireApprovalForCommands: Boolean = true,
     val commandAllowlist: Set<String> = DEFAULT_ALLOWLIST,
+    /** Exposes web_search / web_fetch / download_file to the agent. Off by default. */
+    val webEnabled: Boolean = false,
+    val requireApprovalForDownloads: Boolean = true,
+    /** Optional SearXNG base URL (JSON API); blank uses DuckDuckGo HTML search. */
+    val webSearchEndpoint: String = "",
 ) {
     companion object {
         val DEFAULT_ALLOWLIST = setOf(
@@ -56,6 +61,9 @@ class AppPreferences @Inject constructor(
         val APPROVE_EDITS = booleanPreferencesKey("approve_edits")
         val APPROVE_COMMANDS = booleanPreferencesKey("approve_commands")
         val COMMAND_ALLOWLIST = stringSetPreferencesKey("command_allowlist")
+        val WEB_ENABLED = booleanPreferencesKey("web_enabled")
+        val APPROVE_DOWNLOADS = booleanPreferencesKey("approve_downloads")
+        val WEB_SEARCH_ENDPOINT = stringPreferencesKey("web_search_endpoint")
         val TERMUX_HINT_DISMISSED = booleanPreferencesKey("termux_hint_dismissed")
     }
 
@@ -79,6 +87,9 @@ class AppPreferences @Inject constructor(
             requireApprovalForEdits = p[Keys.APPROVE_EDITS] ?: true,
             requireApprovalForCommands = p[Keys.APPROVE_COMMANDS] ?: true,
             commandAllowlist = p[Keys.COMMAND_ALLOWLIST] ?: SecurityPrefs.DEFAULT_ALLOWLIST,
+            webEnabled = p[Keys.WEB_ENABLED] ?: false,
+            requireApprovalForDownloads = p[Keys.APPROVE_DOWNLOADS] ?: true,
+            webSearchEndpoint = p[Keys.WEB_SEARCH_ENDPOINT] ?: "",
         )
     }
 
@@ -117,6 +128,9 @@ class AppPreferences @Inject constructor(
                 requireApprovalForEdits = p[Keys.APPROVE_EDITS] ?: true,
                 requireApprovalForCommands = p[Keys.APPROVE_COMMANDS] ?: true,
                 commandAllowlist = p[Keys.COMMAND_ALLOWLIST] ?: SecurityPrefs.DEFAULT_ALLOWLIST,
+                webEnabled = p[Keys.WEB_ENABLED] ?: false,
+                requireApprovalForDownloads = p[Keys.APPROVE_DOWNLOADS] ?: true,
+                webSearchEndpoint = p[Keys.WEB_SEARCH_ENDPOINT] ?: "",
             )
             val next = transform(current)
             p[Keys.BIOMETRIC] = next.biometricLock
@@ -124,6 +138,9 @@ class AppPreferences @Inject constructor(
             p[Keys.APPROVE_EDITS] = next.requireApprovalForEdits
             p[Keys.APPROVE_COMMANDS] = next.requireApprovalForCommands
             p[Keys.COMMAND_ALLOWLIST] = next.commandAllowlist
+            p[Keys.WEB_ENABLED] = next.webEnabled
+            p[Keys.APPROVE_DOWNLOADS] = next.requireApprovalForDownloads
+            p[Keys.WEB_SEARCH_ENDPOINT] = next.webSearchEndpoint
         }
     }
 

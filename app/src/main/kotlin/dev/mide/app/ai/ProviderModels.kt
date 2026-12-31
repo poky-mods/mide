@@ -20,6 +20,8 @@ data class ProviderConfig(
     val models: List<String> = emptyList(),
     val defaultModel: String = "",
     val isPreset: Boolean = false,
+    /** Enables image-capable tools and image attachments for this provider. */
+    val supportsVision: Boolean = false,
 ) {
     val hasKeySlot: Boolean get() = authScheme.isNotBlank()
 }
@@ -31,6 +33,12 @@ data class AIProvider(
 
 enum class Role { SYSTEM, USER, ASSISTANT, TOOL }
 
+/** A single multimodal content block sent to vision-capable providers. */
+sealed interface ContentPart {
+    data class Text(val text: String) : ContentPart
+    data class Image(val mimeType: String, val base64: String) : ContentPart
+}
+
 data class ToolCall(
     val id: String,
     val name: String,
@@ -41,13 +49,24 @@ data class ToolResult(
     val toolCallId: String,
     val content: String,
     val isError: Boolean = false,
-)
+    /** Optional image returned by read_file / read_media for vision models. */
+    val imageMimeType: String? = null,
+    val imageBase64: String? = null,
+) {
+    val parts: List<ContentPart> get() = buildList {
+        if (content.isNotEmpty()) add(ContentPart.Text(content))
+        if (imageMimeType != null && imageBase64 != null) {
+            add(ContentPart.Image(imageMimeType, imageBase64))
+        }
+    }
+}
 
 data class ChatMessage(
     val role: Role,
     val text: String = "",
     val toolCalls: List<ToolCall> = emptyList(),
     val toolResults: List<ToolResult> = emptyList(),
+    val parts: List<ContentPart> = emptyList(),
 )
 
 sealed interface StreamEvent {
