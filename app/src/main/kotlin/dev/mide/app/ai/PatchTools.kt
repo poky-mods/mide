@@ -11,7 +11,7 @@ object PatchTools {
     }
 
     /** Returns path -> new content (or null for deleted files) without writing anything. */
-    fun parseAndApply(patch: String, read: (String) -> String?): Map<String, String?> {
+    suspend fun parseAndApply(patch: String, read: suspend (String) -> String?): Map<String, String?> {
         val ops = parse(patch)
         require(ops.isNotEmpty()) { "Patch contains no operations" }
         val result = LinkedHashMap<String, String?>()
